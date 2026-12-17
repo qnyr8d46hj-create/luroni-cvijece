@@ -83,18 +83,64 @@ export function coerceDeliveryTime(date: string, time: string): string {
   return time
 }
 
-// Returns true only when the current wall-clock date in Europe/Zagreb
-// matches BLOCKED_DATE exactly. Uses Intl (Node 18+, available on Vercel).
-export function isOrderingBlocked(): boolean {
-  if (!BLOCKED_DATE) return false
+// ── Christmas and New Year delivery closure, 2026/2027 ────────
+//
+// Exact calendar dates only. Days between the closures stay orderable,
+// and each date becomes an ordinary past date once it has passed, so
+// availability returns on its own. Europe/Zagreb is the calendar used
+// for the customer notice below; delivery dates themselves are the
+// YYYY-MM-DD values chosen in the date picker.
 
-  // 'sv' locale formats as YYYY-MM-DD — same shape as BLOCKED_DATE
-  const todayZagreb = new Intl.DateTimeFormat('sv', {
+const HOLIDAY_BLOCKED_DELIVERY_DATES = [
+  '2026-12-24',
+  '2026-12-25',
+  '2026-12-26',
+  '2026-12-27',
+  '2026-12-31',
+  '2027-01-01',
+  '2027-01-02',
+  '2027-01-03',
+  '2027-01-06',
+] as const
+
+/** Last Zagreb calendar day on which the holiday notice is shown. */
+const HOLIDAY_NOTICE_THROUGH = '2027-01-06'
+
+export const HOLIDAY_DELIVERY_NOTICE =
+  'Obavijest: Dostava cvijeća neće biti dostupna od 24. do 27.12., od 31.12. do 3.1. te 6.1. Hvala na razumijevanju!'
+
+function holidayDateLabel(iso: string): string {
+  const [, month, day] = iso.split('-')
+  return `${Number(day)}.${Number(month)}.`
+}
+
+for (const date of HOLIDAY_BLOCKED_DELIVERY_DATES) {
+  BLOCKED_DELIVERY_DATES[date] =
+    `Dostava za ${holidayDateLabel(date)} nije dostupna. Molimo odaberite drugi datum. Hvala na razumijevanju!`
+}
+
+/** Calendar date in Europe/Zagreb, as YYYY-MM-DD. */
+export function zagrebCalendarDate(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat('sv', {
     timeZone: 'Europe/Zagreb',
     year:     'numeric',
     month:    '2-digit',
     day:      '2-digit',
-  }).format(new Date())
+  }).format(now)
+}
 
-  return todayZagreb === BLOCKED_DATE
+/**
+ * Informational holiday notice near the delivery-date selector.
+ * Hidden from 7 January 2027 (Europe/Zagreb) onward, with no further change.
+ */
+export function getHolidayDeliveryNotice(now: Date = new Date()): string | null {
+  if (zagrebCalendarDate(now) > HOLIDAY_NOTICE_THROUGH) return null
+  return HOLIDAY_DELIVERY_NOTICE
+}
+
+// Returns true only when the current wall-clock date in Europe/Zagreb
+// matches BLOCKED_DATE exactly. Uses Intl (Node 18+, available on Vercel).
+export function isOrderingBlocked(now: Date = new Date()): boolean {
+  if (!BLOCKED_DATE) return false
+  return zagrebCalendarDate(now) === BLOCKED_DATE
 }

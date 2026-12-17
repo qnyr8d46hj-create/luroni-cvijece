@@ -6,6 +6,7 @@ import { db } from '@/lib/firebase'
 import {
   coerceDeliveryTime,
   getDeliveryRestrictionNotice,
+  getHolidayDeliveryNotice,
   getUnavailableDeliveryMessage,
   isDeliveryDateBlocked,
   isDeliveryTimeOptionDisabled,
@@ -202,6 +203,7 @@ export function OrderForm({
   }, [])
 
   const today = new Date().toLocaleDateString('sv')
+  const holidayNotice = getHolidayDeliveryNotice()
   const restrictionNotice = getDeliveryRestrictionNotice(deliveryDate)
 
   function onBlur(e: React.FocusEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) {
@@ -530,6 +532,11 @@ export function OrderForm({
         <p className="text-sm text-muted leading-[1.55] mb-3">
           Naručite do 14:00 za dostavu isti dan, ovisno o dostupnosti.
         </p>
+        {holidayNotice && (
+          <p className="text-sm text-muted leading-[1.55] mb-3" role="status">
+            {holidayNotice}
+          </p>
+        )}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Field label="Datum dostave" required error={errors.deliveryDate}>
           <input
